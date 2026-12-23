@@ -19,3 +19,5 @@ Open the repository's **Actions** tab, select the latest successful run, and dow
 This is an offline MVP, not the final cloud-connected product. It does not yet include camera-based exercise recognition, real alarm scheduling/notifications, AI services, community accounts, cloud sync, or encrypted backup. The focus timer is in-app and does not run as a background alarm. Test the generated APK on a device before relying on it.
 
 Package: `com.lifeleveling`
+
+<!-- Build trigger requested 2026-12-23 -->
