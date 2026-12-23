@@ -41,7 +41,16 @@ private fun LifeLevelingApp(prefs: android.content.SharedPreferences) {
     var water by remember { mutableIntStateOf(prefs.getInt("water", 0)) }
     var reps by remember { mutableIntStateOf(prefs.getInt("reps", 0)) }
     var journal by remember { mutableStateOf(prefs.getString("journal", "") ?: "") }
-    var tab by remember { mutableStateOf("Home") }
+    var tab by remember { mutableStateOf(if (prefs.getBoolean("profile_done", false)) "Home" else "Profile") }
+    var playerName by remember { mutableStateOf(prefs.getString("player_name", "") ?: "") }
+    var age by remember { mutableStateOf(prefs.getString("age", "") ?: "") }
+    var height by remember { mutableStateOf(prefs.getString("height", "") ?: "") }
+    var weight by remember { mutableStateOf(prefs.getString("weight", "") ?: "") }
+    var wakeTime by remember { mutableStateOf(prefs.getString("wake_time", "06:00") ?: "06:00") }
+    var studyTime by remember { mutableStateOf(prefs.getString("study_time", "18:00") ?: "18:00") }
+    var sleepTime by remember { mutableStateOf(prefs.getString("sleep_time", "22:30") ?: "22:30") }
+    var workoutTime by remember { mutableStateOf(prefs.getString("workout_time", "07:00") ?: "07:00") }
+    var profileSaved by remember { mutableStateOf(prefs.getBoolean("profile_done", false)) }
     var newQuest by remember { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(25 * 60) }
@@ -67,7 +76,7 @@ private fun LifeLevelingApp(prefs: android.content.SharedPreferences) {
     MaterialTheme(colorScheme = darkColorScheme(primary = Violet, secondary = Cyan, background = Night, surface = Panel)) {
         Scaffold(containerColor = Night, bottomBar = {
             NavigationBar(containerColor = Panel) {
-                listOf("Home", "Quests", "Focus", "Health", "Journal").forEach { item ->
+                listOf("Home", "Quests", "Focus", "Health", "Journal", "Profile").forEach { item ->
                     NavigationBarItem(selected = tab == item, onClick = { tab = item },
                         icon = { Text(when(item) { "Home" -> "⌂"; "Quests" -> "✦"; "Focus" -> "◷"; "Health" -> "♡"; else -> "▤" }) },
                         label = { Text(item, fontSize = 10.sp) })
@@ -100,7 +109,7 @@ private fun LifeLevelingApp(prefs: android.content.SharedPreferences) {
                                 Text("Level $level", color = Color.LightGray, fontSize = 11.sp)
                             }
                         }
-                        item { PanelCard { Text("TODAY'S PROGRESS", color = Cyan, fontWeight = FontWeight.Bold); Text("${quests.count { it.done }} / ${quests.size} quests completed", color = Color.White); Text("Water: $water glasses  •  Workout reps: $reps", color = Color.LightGray) } }
+                        item { PanelCard { Text("TODAY'S PROGRESS", color = Cyan, fontWeight = FontWeight.Bold); Text("${quests.count { it.done }} / ${quests.size} quests completed", color = Color.White); Text("Water: $water glasses  •  Workout reps: $reps", color = Color.LightGray); Text("Player: ${playerName.ifBlank { "Not set" }}", color = Color.LightGray) } }
                         item { Text("QUICK ACTIONS", color = Color.White, fontWeight = FontWeight.Bold) }
                         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Quests", "Focus", "Health").forEach { t -> Button(onClick = { tab = t }, modifier = Modifier.weight(1f)) { Text(t, fontSize = 11.sp) } } } }
                     }
@@ -131,6 +140,30 @@ private fun LifeLevelingApp(prefs: android.content.SharedPreferences) {
                             Text("Complete a focus session to earn 25 XP.", color = Color.LightGray, fontSize = 11.sp)
                         } }
                         item { Button(onClick = { xp += 25; coins += 5; persist() }, modifier = Modifier.fillMaxWidth()) { Text("Claim session reward (+25 XP)") } }
+                    }
+                    "Profile" -> {
+                        item { PanelCard {
+                            Text(if (profileSaved) "PLAYER PROFILE" else "WELCOME • PLAYER SETUP", color = Cyan, fontWeight = FontWeight.Bold)
+                            Text("Set up your details and daily routine. Height and weight are optional and stay on this device.", color = Color.LightGray, fontSize = 12.sp)
+                            OutlinedTextField(value = playerName, onValueChange = { playerName = it }, label = { Text("Player name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = age, onValueChange = { age = it.filter(Char::isDigit).take(3) }, label = { Text("Age (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = height, onValueChange = { height = it.filter { ch -> ch.isDigit() || ch == '.' }.take(6) }, label = { Text("Height in cm (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = weight, onValueChange = { weight = it.filter { ch -> ch.isDigit() || ch == '.' }.take(6) }, label = { Text("Weight in kg (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Text("DAILY ROUTINE • 24-HOUR TIME (HH:MM)", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            OutlinedTextField(value = wakeTime, onValueChange = { wakeTime = it.take(5) }, label = { Text("Wake-up time") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = studyTime, onValueChange = { studyTime = it.take(5) }, label = { Text("Study time") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = workoutTime, onValueChange = { workoutTime = it.take(5) }, label = { Text("Workout time") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = sleepTime, onValueChange = { sleepTime = it.take(5) }, label = { Text("Sleep time") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Button(onClick = {
+                                prefs.edit().putString("player_name", playerName.trim()).putString("age", age)
+                                    .putString("height", height).putString("weight", weight)
+                                    .putString("wake_time", wakeTime).putString("study_time", studyTime)
+                                    .putString("workout_time", workoutTime).putString("sleep_time", sleepTime)
+                                    .putBoolean("profile_done", true).apply()
+                                profileSaved = true
+                            }, modifier = Modifier.fillMaxWidth(), enabled = playerName.isNotBlank()) { Text("SAVE PLAYER PROFILE") }
+                            if (profileSaved) Text("Profile saved on this phone. These are schedule preferences; alarm notifications are not enabled yet.", color = Color.LightGray, fontSize = 11.sp)
+                        } }
                     }
                     "Health" -> {
                         item { PanelCard {
